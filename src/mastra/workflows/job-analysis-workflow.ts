@@ -104,26 +104,21 @@ const extractKeywordsStep = createStep({
       .map((ad, i) => `--- JOB AD ${i + 1} ---\n${ad}\n`)
       .join('\n');
 
-    const prompt = `Here is the target role the candidate is looking for:
-"${inputData.targetRole}"
-
-Here are ${inputData.adCount} job advertisements to analyze:
+    const prompt = `Analyze these ${inputData.adCount} job ads for the target role "${inputData.targetRole}" and call the save-keywords-csv tool with workspacePath="${inputData.workspacePath}" and the extracted keywords array.
 
 ${adsText}
 
-Please extract all relevant keywords from these job ads. The workspace path is: ${inputData.workspacePath}
+IMPORTANT: Call the save-keywords-csv tool NOW with the keywords. Do not list them in text.`;
 
-After extracting the keywords, use the save-keywords-csv tool to save them to the workspace.`;
+    await agent.generate(prompt, { maxSteps: 10 });
 
-    const result = await agent.generate(prompt, { maxSteps: 10 });
-
-    const toolWasCalled = result.toolCalls?.some(
-      (tc) => tc.payload.toolName === 'save-keywords-csv',
-    );
-    if (!toolWasCalled) {
+    // Verify the CSV was actually created
+    const keywordsCsvPath = path.join(inputData.workspacePath, 'results', 'keywords.csv');
+    try {
+      await fs.access(keywordsCsvPath);
+    } catch {
       throw new Error(
-        'KeywordExtractorAgent did not call save-keywords-csv tool. Agent response: ' +
-        (result.text?.slice(0, 200) ?? '(empty)'),
+        `KeywordExtractorAgent did not create keywords.csv at ${keywordsCsvPath}`,
       );
     }
 
@@ -168,33 +163,28 @@ const detectPatternsStep = createStep({
       .map((ad, i) => `--- JOB AD ${i + 1} ---\n${ad}\n`)
       .join('\n');
 
-    const prompt = `Here is the target role the candidate is looking for:
-"${inputData.targetRole}"
-
-Here are ${inputData.adCount} job advertisements to analyze for patterns:
+    const prompt = `Analyze these ${inputData.adCount} job ads for the target role "${inputData.targetRole}" and call the save-patterns-csv tool with workspacePath="${inputData.workspacePath}" and the detected patterns array.
 
 ${adsText}
 
-Please identify all recurring patterns across these job ads. The workspace path is: ${inputData.workspacePath}
+IMPORTANT: Call the save-patterns-csv tool NOW with the patterns. Do not list them in text.`;
 
-After detecting the patterns, use the save-patterns-csv tool to save them to the workspace.`;
+    await agent.generate(prompt, { maxSteps: 10 });
 
-    const result = await agent.generate(prompt, { maxSteps: 10 });
-
-    const toolWasCalled = result.toolCalls?.some(
-      (tc) => tc.payload.toolName === 'save-patterns-csv',
-    );
-    if (!toolWasCalled) {
+    // Verify the CSV was actually created
+    const patternsCsvPath = path.join(inputData.workspacePath, 'results', 'patterns.csv');
+    try {
+      await fs.access(patternsCsvPath);
+    } catch {
       throw new Error(
-        'PatternDetectorAgent did not call save-patterns-csv tool. Agent response: ' +
-        (result.text?.slice(0, 200) ?? '(empty)'),
+        `PatternDetectorAgent did not create patterns.csv at ${patternsCsvPath}`,
       );
     }
 
     return {
       workspacePath: inputData.workspacePath,
-      keywordsCsvPath: `${inputData.workspacePath}/results/keywords.csv`,
-      patternsCsvPath: `${inputData.workspacePath}/results/patterns.csv`,
+      keywordsCsvPath: path.join(inputData.workspacePath, 'results', 'keywords.csv'),
+      patternsCsvPath,
       success: true,
     };
   },
