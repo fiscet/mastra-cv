@@ -1,20 +1,26 @@
-
 import { Mastra } from '@mastra/core/mastra';
 import { PinoLogger } from '@mastra/loggers';
 import { LibSQLStore } from '@mastra/libsql';
 import { Observability, DefaultExporter, CloudExporter, SensitiveDataFilter } from '@mastra/observability';
-import { weatherWorkflow } from './workflows/weather-workflow';
-import { weatherAgent } from './agents/weather-agent';
-import { toolCallAppropriatenessScorer, completenessScorer, translationScorer } from './scorers/weather-scorer';
+import { Workspace, LocalFilesystem } from '@mastra/core/workspace';
+import { WORKSPACES_BASE_PATH } from './config';
+import { jobAnalysisWorkflow } from './workflows/job-analysis-workflow';
+import { keywordExtractorAgent } from './agents/keyword-extractor-agent';
+import { patternDetectorAgent } from './agents/pattern-detector-agent';
+
+const workspace = new Workspace({
+  filesystem: new LocalFilesystem({
+    basePath: WORKSPACES_BASE_PATH,
+  }),
+});
 
 export const mastra = new Mastra({
-  workflows: { weatherWorkflow },
-  agents: { weatherAgent },
-  scorers: { toolCallAppropriatenessScorer, completenessScorer, translationScorer },
+  workflows: { jobAnalysisWorkflow },
+  agents: { keywordExtractorAgent, patternDetectorAgent },
+  workspace,
   storage: new LibSQLStore({
-    id: "mastra-storage",
-    // stores observability, scores, ... into persistent file storage
-    url: "file:./mastra.db",
+    id: 'mastra-storage',
+    url: 'file:./mastra.db',
   }),
   logger: new PinoLogger({
     name: 'Mastra',
@@ -23,13 +29,13 @@ export const mastra = new Mastra({
   observability: new Observability({
     configs: {
       default: {
-        serviceName: 'mastra',
+        serviceName: 'mastra-cv',
         exporters: [
-          new DefaultExporter(), // Persists traces to storage for Mastra Studio
-          new CloudExporter(), // Sends traces to Mastra Cloud (if MASTRA_CLOUD_ACCESS_TOKEN is set)
+          new DefaultExporter(),
+          new CloudExporter(),
         ],
         spanOutputProcessors: [
-          new SensitiveDataFilter(), // Redacts sensitive data like passwords, tokens, keys
+          new SensitiveDataFilter(),
         ],
       },
     },

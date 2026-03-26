@@ -1,6 +1,7 @@
 output.txt
 node_modules
 dist
+ai_docs
 .mastra
 .env.development
 .env
@@ -8,3 +9,5 @@ dist
 *.db-*
 .netlify
 .vercel
+workspaces
+plans
